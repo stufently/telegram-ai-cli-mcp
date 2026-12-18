@@ -329,7 +329,7 @@ jobs:
       - name: Add the mcpb bundle to the checksums
         run: bash scripts/mcpb-checksums.sh mcpb-asset dist/checksums.txt
       - name: Create draft release with checksums
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           # Draft, not published: a human reviews and hits "Publish release"
           # deliberately, mirroring the same "no accidental publish" posture
