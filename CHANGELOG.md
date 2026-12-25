@@ -7,6 +7,11 @@ before that, breaking changes can happen on any `0.x` release.
 
 ## [Unreleased]
 
+### Security
+
+- The test image (`Dockerfile.test`) defaults to UID 1000 instead of root; `make test`
+  already passes `--user`. The published runtime image was non-root already.
+
 ## [0.1.3] — 2026-10-14
 
 ### Changed
