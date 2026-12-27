@@ -52,6 +52,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import Settings
+from .db import immediate
 from .errors import InsecurePermissions
 from .redact import redact
 from .safety import PeerKind, PeerRef
@@ -377,30 +378,34 @@ class ArchiveStore:
         """
         if not messages:
             return 0
-        self._conn.executemany(
-            "INSERT OR REPLACE INTO archived_messages ("
-            "account, chat_id, message_id, date, sender_id, sender, sender_username, "
-            "outgoing, text, text_truncated, reply_to_msg_id, topic_id, media_type"
-            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [
-                (
-                    account,
-                    chat_id,
-                    item.message_id,
-                    item.date,
-                    item.sender_id,
-                    redact(item.sender) if item.sender else None,
-                    item.sender_username,
-                    int(item.outgoing),
-                    redact(item.text) if item.text else None,
-                    int(item.text_truncated),
-                    item.reply_to_msg_id,
-                    item.topic_id,
-                    item.media_type,
-                )
-                for item in messages
-            ],
-        )
+        rows = [
+            (
+                account,
+                chat_id,
+                item.message_id,
+                item.date,
+                item.sender_id,
+                redact(item.sender) if item.sender else None,
+                item.sender_username,
+                int(item.outgoing),
+                redact(item.text) if item.text else None,
+                int(item.text_truncated),
+                item.reply_to_msg_id,
+                item.topic_id,
+                item.media_type,
+            )
+            for item in messages
+        ]
+        # The connection is in autocommit mode: without a transaction every row is
+        # its own commit, and with synchronous=FULL its own fsync.
+        with immediate(self._conn):
+            self._conn.executemany(
+                "INSERT OR REPLACE INTO archived_messages ("
+                "account, chat_id, message_id, date, sender_id, sender, sender_username, "
+                "outgoing, text, text_truncated, reply_to_msg_id, topic_id, media_type"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                rows,
+            )
         return len(messages)
 
     def set_watermarks(

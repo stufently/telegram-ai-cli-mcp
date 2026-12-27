@@ -346,7 +346,9 @@ async def handle_archive_sync(ctx: OperationContext, params: ArchiveSyncInput) -
                         pending_from = low
 
                 # Then backwards, from wherever the archive currently stops.
-                if budget > 0 and not complete:
+                # A chat that was empty at the last sync is "complete" with no
+                # watermark at all, so neither walk would ever look at it again.
+                if budget > 0 and (not complete or newest is None):
                     old, low, high, beginning = await _walk(
                         account.client,
                         entity,

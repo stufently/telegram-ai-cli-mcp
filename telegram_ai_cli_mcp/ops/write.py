@@ -1109,7 +1109,9 @@ async def plan_delete_message(ctx: OperationContext, params: BaseModel) -> Plan:
         f"  {m.id}: {quote_for_review(getattr(m, 'message', None) or '', limit=120)}"
         for m in originals
     )
-    scope = "for everyone" if p.revoke else "for this account only"
+    # Channels and supergroups have no "delete for me": Telegram ignores the flag
+    # there, and the person approving has to know everybody loses the message.
+    scope = "for everyone" if p.revoke or target.is_channel else "for this account only"
     summary = (
         f"Delete {len(originals)} message(s) {scope} as {label} in {describe(target)}\n"
         f"--- messages ---\n{listed}"

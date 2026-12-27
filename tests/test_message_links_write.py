@@ -210,6 +210,37 @@ async def test_a_link_names_the_one_message_a_delete_removes(
     assert [snapshot["id"] for snapshot in plan.preconditions["messages"]] == [412]
 
 
+async def test_a_delete_in_a_supergroup_is_never_announced_as_private(
+    conn: sqlite3.Connection, tmp_path: Path
+) -> None:
+    """Telegram ignores `revoke=False` there and deletes for everybody."""
+    ctx = build_ctx(conn, tmp_path, client_with_message())
+
+    plan = await plan_delete_message(ctx, DeleteMessageInput(chat=LINK, revoke=False))
+
+    assert "for everyone" in plan.summary
+
+
+async def test_a_partly_failed_forward_says_so() -> None:
+    from types import SimpleNamespace
+
+    from telegram_ai_cli_mcp.apply import _execute
+
+    async def forward_messages(*_args: Any, **_kwargs: Any) -> list[Any]:
+        return [SimpleNamespace(id=7), None]
+
+    peer = SimpleNamespace(ref=SimpleNamespace(peer_id=1))
+    outcome, warnings = await _execute(
+        SimpleNamespace(forward_messages=forward_messages),
+        SimpleNamespace(operation="message.forward"),
+        SimpleNamespace(silent=False, drop_author=False),
+        SimpleNamespace(peers={"source": peer, "destination": peer}, message_ids=[1, 2]),
+    )
+
+    assert outcome == {"message_ids": [7]}
+    assert "1 of 2 message(s) were not forwarded" in warnings[0]
+
+
 # --- the id is re-derived, never read back ---------------------------------
 
 
