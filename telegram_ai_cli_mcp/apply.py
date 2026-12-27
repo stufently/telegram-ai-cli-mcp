@@ -1022,7 +1022,14 @@ async def _execute(
                 drop_author=params.drop_author,  # type: ignore[attr-defined]
             )
             sent_list = sent if isinstance(sent, list) else [sent]
-            return {"message_ids": [int(m.id) for m in sent_list if m is not None]}, warnings
+            delivered = [int(m.id) for m in sent_list if m is not None]
+            missing = len(prepared.message_ids) - len(delivered)
+            if missing > 0:
+                warnings.append(
+                    f"{missing} of {len(prepared.message_ids)} message(s) were not forwarded: "
+                    "Telegram returned nothing for them"
+                )
+            return {"message_ids": delivered}, warnings
 
         case "message.schedule":
             from .ops.schedule import schedule_date

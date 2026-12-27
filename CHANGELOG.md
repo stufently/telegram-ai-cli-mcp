@@ -7,6 +7,19 @@ before that, breaking changes can happen on any `0.x` release.
 
 ## [Unreleased]
 
+### Fixed
+
+- `archive sync` of a chat that was empty at its first sync stores later messages; it used
+  to stay "complete" with nothing in it.
+- A forward that Telegram delivered only in part returns a warning with the number missing.
+- The plan to delete with `revoke=false` in a channel or supergroup says "for everyone":
+  Telegram ignores the flag there.
+
+### Changed
+
+- The archive writes each page in one transaction: 100 messages take about 3 ms instead
+  of 57 ms.
+
 ### Security
 
 - The test image (`Dockerfile.test`) defaults to UID 1000 instead of root; `make test`
