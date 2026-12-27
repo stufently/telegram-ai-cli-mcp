@@ -323,6 +323,19 @@ async def test_a_second_sync_adds_only_what_is_new(
     assert all(call["min_id"] == 10 for call in client.calls)
 
 
+async def test_a_chat_archived_while_empty_is_filled_later(
+    conn: sqlite3.Connection, tmp_path: Path
+) -> None:
+    client = FakeClient(group_entity(), [])
+    assert (await sync(conn, tmp_path, client, chat="-555")).data["complete"] is True
+
+    client.messages.extend(history())
+    envelope = await sync(conn, tmp_path, client, chat="-555")
+
+    assert envelope.data["stored"] == 10
+    assert envelope.data["newest_message_id"] == 10
+
+
 async def test_a_sync_with_nothing_new_stores_nothing(
     conn: sqlite3.Connection, tmp_path: Path
 ) -> None:
