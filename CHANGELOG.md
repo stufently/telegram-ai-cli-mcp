@@ -9,6 +9,8 @@ before that, breaking changes can happen on any `0.x` release.
 
 ### Added
 
+- 2026-12-31. `chat promote` accepts `post_messages`, the right a channel bot needs to post.
+
 - 2026-12-31. The test suite checks MCPB tool names against the live MCP tool list before packaging.
 
 - 2026-12-31. `botfather click` plans a single callback for human review. The

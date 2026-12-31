@@ -1305,6 +1305,7 @@ async def _execute(
                         user_id=user_peer,
                         admin_rights=types.ChatAdminRights(
                             change_info=rights.change_info,
+                            post_messages=rights.post_messages,
                             delete_messages=rights.delete_messages,
                             ban_users=rights.ban_users,
                             invite_users=rights.invite_users,

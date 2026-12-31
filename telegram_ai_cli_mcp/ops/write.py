@@ -740,6 +740,10 @@ class AdminRights(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     change_info: bool = False
+    post_messages: bool = Field(
+        default=False,
+        description="Lets the account post in a channel. Has no meaning in a group.",
+    )
     delete_messages: bool = False
     ban_users: bool = False
     invite_users: bool = False

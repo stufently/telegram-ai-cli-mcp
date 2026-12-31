@@ -57,6 +57,7 @@ from telegram_ai_cli_mcp.ops.write import (
     BanUserInput,
     DemoteAdminInput,
     KickUserInput,
+    PromoteAdminInput,
     RestrictUserInput,
     UnbanUserInput,
 )
@@ -597,6 +598,18 @@ async def test_a_restriction_is_dated_from_the_moment_it_is_applied(client: Fake
     assert rights.view_messages is False, "a restriction is not a ban"
     assert 3500 < (rights.until_date - datetime.now(UTC)).total_seconds() <= 3600
     assert outcome["restricted"] is True
+
+
+async def test_a_channel_promotion_grants_only_posting(client: FakeClient) -> None:
+    await _execute(
+        client,
+        FakePlan("chat.promote"),
+        PromoteAdminInput(chat=GROUP_ID, user=MEMBER_ID, rights={"post_messages": True}),
+        prepared_for(client),
+    )
+
+    granted = client.requests[0].admin_rights.to_dict()
+    assert {name for name, value in granted.items() if value is True} == {"post_messages"}
 
 
 async def test_a_demotion_leaves_no_admin_right_standing(client: FakeClient) -> None:
