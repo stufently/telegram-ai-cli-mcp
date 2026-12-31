@@ -9,6 +9,8 @@ before that, breaking changes can happen on any `0.x` release.
 
 ### Added
 
+- 2026-12-31. The test suite checks MCPB tool names against the live MCP tool list before packaging.
+
 - 2026-12-31. `botfather click` plans a single callback for human review. The
   account and menu are checked again at apply time. Message summaries and
   previews mask BotFather tokens before truncation. The MCPB manifest lists the new

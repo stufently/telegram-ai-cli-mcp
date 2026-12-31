@@ -14,12 +14,13 @@ the unit suite rather than only in a subprocess handshake.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 import telegram_ai_cli_mcp.ops  # noqa: F401  (registers every operation)
-from telegram_ai_cli_mcp.mcp_server import build_server
+from telegram_ai_cli_mcp.mcp_server import build_server, profile_tool_names
 
 
 def test_the_server_can_be_built() -> None:
@@ -126,3 +127,9 @@ async def test_an_unknown_tool_comes_back_as_an_envelope_not_a_protocol_error() 
     payload = json.loads(result.content[0].text)
     assert payload["ok"] is False
     assert payload["error"]["code"]
+
+
+def test_mcpb_manifest_matches_published_tools() -> None:
+    manifest = Path(__file__).resolve().parents[1] / "mcpb" / "manifest.json"
+    declared = json.loads(manifest.read_text(encoding="utf-8"))["tools"]
+    assert sorted(item["name"] for item in declared) == sorted(profile_tool_names("plan"))
