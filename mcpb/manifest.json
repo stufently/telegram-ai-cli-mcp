@@ -61,6 +61,7 @@
     {"name": "telegram_plan_archive_chat", "description": "Plan archiving a chat."},
     {"name": "telegram_plan_ban_user", "description": "Plan banning one member."},
     {"name": "telegram_plan_block_user", "description": "Plan blocking one person."},
+    {"name": "telegram_plan_botfather_click", "description": "Plan pressing one BotFather button."},
     {"name": "telegram_plan_create_group", "description": "Plan creating a supergroup or channel."},
     {"name": "telegram_plan_delete_message", "description": "Plan deleting messages."},
     {"name": "telegram_plan_demote_admin", "description": "Plan removing admin rights."},
