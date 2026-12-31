@@ -23,6 +23,7 @@ from ..opspec import REGISTRY
 from . import (
     accounts,
     archive,
+    botfather,
     chats,
     contacts,
     fleet,
@@ -49,6 +50,7 @@ __all__ = [
     "REGISTRY",
     "accounts",
     "archive",
+    "botfather",
     "chats",
     "contacts",
     "fleet",

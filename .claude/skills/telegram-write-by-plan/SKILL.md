@@ -47,6 +47,7 @@ A good hand-off names the plan and the command, in that order:
 
 | To… | Tool |
 | --- | --- |
+| press one callback in the official BotFather chat after reviewing the account, message and menu version | `telegram_plan_botfather_click` |
 | send a new message | `telegram_plan_send_message` |
 | answer a specific message | `telegram_plan_reply_message` |
 | send a file | `telegram_plan_send_file` |

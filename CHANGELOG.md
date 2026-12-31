@@ -7,6 +7,12 @@ before that, breaking changes can happen on any `0.x` release.
 
 ## [Unreleased]
 
+### Added
+
+- 2026-12-31. `botfather click` plans a single callback for human review. The
+  account and menu are checked again at apply time. Message summaries and
+  previews mask BotFather tokens before truncation.
+
 ### Fixed
 
 - `archive sync` of a chat that was empty at its first sync stores later messages; it used

@@ -104,6 +104,7 @@ _LIMIT_KINDS: dict[str, LimitKind] = {
     "chat.mark_read": LimitKind.SEND,
     # A reaction is speech: it appears under somebody's message and notifies
     # them. Same budget as a message, for the same reason.
+    "botfather.click": LimitKind.SEND,
     "message.react": LimitKind.SEND,
     "message.unreact": LimitKind.SEND,
     # Pinning changes what every member of the chat sees at the top of their
@@ -607,6 +608,22 @@ async def _verify(ctx: OperationContext, client: Any, plan: Plan, params: BaseMo
                 audit_body=getattr(params, "text", None),
                 warnings=warnings,
                 message_ids=ids,
+            )
+
+        case "botfather.click":
+            from .ops._serialize import BOTFATHER_ID
+            from .ops.botfather import BotFatherClick, inspect_choice
+
+            if not isinstance(params, BotFatherClick) or params.account != plan.account:
+                raise PlanPreconditionFailed("BotFather account changed")
+            owner, _, button = await inspect_choice(ctx, client, params)
+            if owner != pre["account_id"]:
+                raise PlanPreconditionFailed("BotFather account identity changed")
+            return _Prepared(
+                limit_target=str(BOTFATHER_ID),
+                messages=[button],
+                audit_peer_id=BOTFATHER_ID,
+                message_ids=[params.message_id],
             )
 
         case "message.react" | "message.unreact" | "message.pin" | "message.unpin":
@@ -1121,6 +1138,13 @@ async def _execute(
             else:
                 await client(functions.messages.ReadHistoryRequest(peer=peer, max_id=max_id))
             return {"marked_read_up_to": max_id or "latest"}, warnings
+
+        case "botfather.click":
+            if await prepared.messages[0].click() is None:
+                raise TimeoutError(
+                    "BotFather callback outcome unknown. Check the menu before retrying."
+                )
+            return {"message_id": prepared.message_ids[0]}, warnings
 
         case "message.react" | "message.unreact":
             peer = await client.get_input_entity(prepared.peers["chat"].ref.peer_id)

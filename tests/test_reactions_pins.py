@@ -801,3 +801,81 @@ async def test_a_swapped_attachment_is_caught_even_though_the_caption_never_chan
 
     with pytest.raises(PlanPreconditionFailed, match="attachment"):
         await _verify_mark(ctx, client, plan, params, [])
+
+
+@pytest.mark.asyncio
+async def test_botfather_plan(conn, tmp_path):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from telegram_ai_cli_mcp.apply import _execute, _verify
+    from telegram_ai_cli_mcp.ops._serialize import message_summary, preview_of
+    from telegram_ai_cli_mcp.ops.botfather import BotFatherClick, plan_click
+    from telegram_ai_cli_mcp.redact import redact_mapping
+    from telegram_ai_cli_mcp.untrusted import wrap, wrap_untrusted
+
+    peer = 93372553
+    marker = "123456789:" + "x" * 35
+    button = SimpleNamespace(text="My Bots", data=b"private", click=AsyncMock(return_value=marker))
+    message = SimpleNamespace(
+        id=42, chat_id=peer, sender_id=peer, message=marker, buttons=[[button]]
+    )
+    client = FakeClient(tl.User(id=peer, bot=True, username="BotFather"), {42: message})
+    client.get_me = AsyncMock(return_value=SimpleNamespace(id=1))
+    row = message_summary(message)
+    assert row["callback_buttons"] == ["My Bots"]
+    visible = wrap_untrusted(redact_mapping(row))
+    assert visible["callback_buttons"] == [wrap("My Bots")]
+    assert visible["menu_version"] == row["menu_version"]
+    assert visible["menu_version"].isalpha()
+    assert marker not in str(row) and marker not in preview_of(message)
+    params = BotFatherClick(
+        account="work", message_id=42, button_text="My Bots", menu_version=row["menu_version"]
+    )
+    ctx = build_ctx(conn, tmp_path, client, settings_for(allow=[peer]))
+    readonly = build_ctx(conn, tmp_path, client, settings_for(profile="readonly", allow=[peer]))
+    with pytest.raises(ProfileForbidden):
+        await plan_click(readonly, params)
+    assert client.touched == []
+    button.data = None
+    no_callback = params.model_copy(
+        update={"menu_version": message_summary(message)["menu_version"]}
+    )
+    with pytest.raises(InvalidInput):
+        await plan_click(ctx, no_callback)
+    button.data = b"private"
+    plan = await plan_click(ctx, params)
+    assert "get_entity:@BotFather" in client.touched
+    client._entity = tl.User(id=1, bot=True)
+    with pytest.raises(InvalidInput):
+        await _verify(ctx, client, plan, params)
+    client._entity = tl.User(id=peer, bot=True, username="BotFather")
+    assert marker not in str(plan) and "private" not in str(plan.preconditions)
+    button.click.assert_not_awaited()
+    button.data = b"changed"
+    with pytest.raises(PlanPreconditionFailed):
+        await _verify(ctx, client, plan, params)
+    button.data = b"private"
+    client.get_me.return_value.id = 2
+    with pytest.raises(PlanPreconditionFailed):
+        await _verify(ctx, client, plan, params)
+    client.get_me.return_value.id = 1
+    for attr, wrong in [("sender_id", 1), ("chat_id", 1), ("buttons", [[button, button]])]:
+        original = getattr(message, attr)
+        setattr(message, attr, wrong)
+        with pytest.raises((PlanPreconditionFailed, InvalidInput)):
+            await _verify(ctx, client, plan, params)
+        setattr(message, attr, original)
+    for mode in ("read", "write"):
+        cfg = settings_for(allow=[peer])
+        if mode == "read":
+            cfg.safety.read.dms.allow = []
+        else:
+            cfg.safety.write.send.allow = []
+        with pytest.raises(NotAllowlisted):
+            await _verify(build_ctx(conn, tmp_path, client, cfg), client, plan, params)
+    button.click.assert_not_awaited()
+    prepared = await _verify(ctx, client, plan, params)
+    result, _ = await _execute(client, plan, params, prepared)
+    button.click.assert_awaited_once()
+    assert result == {"message_id": 42}

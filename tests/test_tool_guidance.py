@@ -78,6 +78,7 @@ EXPECTED_HINTS: dict[str, tuple[bool, bool, bool, bool]] = {
     "telegram_plan_demote_admin": PLAN,
     "telegram_plan_set_profile": PLAN,
     "telegram_plan_folder_add": PLAN,
+    "telegram_plan_botfather_click": PLAN,
     "telegram_plan_react_message": PLAN,
     "telegram_plan_unreact_message": PLAN,
     "telegram_plan_pin_message": PLAN,

@@ -74,6 +74,7 @@ UNTRUSTED_FIELDS: frozenset[str] = frozenset(
         # looking exactly like a field this project wrote itself.
         "transcript",
         "caption",
+        "callback_buttons",
         "title",
         # A channel's Direct Messages inbox is named by whoever runs the
         # channel, so it is a title in every sense but its key. Spelled out

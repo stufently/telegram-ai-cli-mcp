@@ -228,6 +228,10 @@ USE_WHEN: dict[str, str] = {
         "directory. Do not use this to send that image as a message; call "
         "telegram_plan_send_file."
     ),
+    "botfather.click": (
+        "Use when the user asks to press a specific callback on a BotFather menu. "
+        "Use telegram_chat_read for the current button text and menu version first."
+    ),
     "message.react": (
         "Use when the user asks to put an emoji reaction on a message. Do not use this "
         "to read who already reacted; call telegram_message_reactions, or "

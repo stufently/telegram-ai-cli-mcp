@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, is_dataclass
 from typing import Any
@@ -472,6 +473,33 @@ def _read_flags(message: Any, read: ReadPointers | None) -> tuple[bool | None, b
     return message_id <= read.inbox_max_id, None
 
 
+BOTFATHER_ID = 93372553
+_BOT_TOKEN = re.compile(r"[0-9]+:[A-Za-z0-9_-]{20,}")
+
+
+def safe_message_text(message: Any) -> str | None:
+    text = getattr(message, "message", None)
+    if text and getattr(message, "sender_id", None) == BOTFATHER_ID:
+        return _BOT_TOKEN.sub("[redacted]", text)
+    return text
+
+
+def menu_version(message: Any) -> str:
+    rows = [
+        [(b.text, getattr(b, "data", None)) for b in row]
+        for row in (getattr(message, "buttons", None) or [])
+    ]
+    state = (
+        message.id,
+        getattr(message, "message", None),
+        getattr(message, "edit_date", None),
+        rows,
+    )
+    # Encode nibbles as letters so phone and card redaction cannot alter the version.
+    digest = hashlib.sha256(repr(state).encode()).hexdigest()
+    return digest.translate(str.maketrans("0123456789abcdef", "abcdefghijklmnop"))
+
+
 def message_summary(
     message: Any,
     *,
@@ -496,7 +524,7 @@ def message_summary(
     and the row would name nobody — which for a mention is the one field that
     matters. Keyed by the same marked id ``sender_id`` reports.
     """
-    text, clipped = _clip(getattr(message, "message", None), text_limit)
+    text, clipped = _clip(safe_message_text(message), text_limit)
     sender = getattr(message, "sender", None)
     if sender is None and senders:
         sender = senders.get(getattr(message, "sender_id", None))
@@ -527,6 +555,17 @@ def message_summary(
         "read_by_peer": read_by_peer,
         "media": media_summary(message),
     }
+    if (
+        getattr(message, "chat_id", None) == BOTFATHER_ID
+        and getattr(message, "sender_id", None) == BOTFATHER_ID
+    ):
+        summary["menu_version"] = menu_version(message)
+        summary["callback_buttons"] = [
+            _BOT_TOKEN.sub("[redacted]", b.text)
+            for row in (getattr(message, "buttons", None) or [])
+            for b in row
+            if getattr(b, "data", None) is not None
+        ]
     if forward is not None:
         summary["forwarded_from"] = display_name(getattr(forward, "sender", None)) or display_name(
             getattr(forward, "chat", None)
@@ -538,7 +577,7 @@ def preview_of(message: Any) -> str | None:
     """A single short line describing the last message in a dialog."""
     if message is None:
         return None
-    text = getattr(message, "message", None)
+    text = safe_message_text(message)
     if text:
         clipped, _ = _clip(" ".join(text.split()), PREVIEW_LIMIT)
         return clipped
